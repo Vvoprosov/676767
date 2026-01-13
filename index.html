@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Courses</title>
+<style>
+html, body {margin:0; font-family:system-ui,sans-serif; background:#f4f5f7; overflow-x:hidden;}
+
+/* PRELOADER */
+#preloader {position:fixed; inset:0; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:9999; transition:opacity .8s;}
+#preloader.hide {opacity:0; pointer-events:none;}
+#preloader img {width:30vw; max-width:150px; margin-bottom:20px;}
+.loader {width:50px; height:50px; border:6px solid #e0e0e0; border-top-color:#000; border-radius:50%; animation: spinPause 1.4s ease-in-out infinite;}
+@keyframes spinPause {0%{transform:rotate(0deg);} 60%{transform:rotate(360deg);} 100%{transform:rotate(360deg);}}
+
+/* BUTTONS */
+.button-grid {display:grid; gap:12px; width:90%; max-width:500px; margin:20px auto; justify-items:center; transition:all 0.4s ease;}
+#mainGrid {grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));}
+#courseGrid {grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));}
+.btn {width:100%; padding:14px; font-size:14px; font-weight:600; text-align:center; border-radius:10px; background:linear-gradient(180deg,#1c1c1c,#0f0f0f); color:#f2f2f2; border:1px solid #000; box-shadow:0 2px 8px rgba(0,0,0,0.5); cursor:pointer; opacity:0; transform:translateY(20px); transition:all 0.4s ease; box-sizing:border-box;}
+.btn.show {opacity:1; transform:translateY(0);}
+.button-grid.hide {opacity:0; pointer-events:none; transform:translateY(-20px);}
+#courseGrid .btn {opacity:1 !important; transform:translateY(0) !important;}
+
+/* CLOSE BUTTON */
+.close-btn {position:fixed; top:15px; left:15px; background:#000; color:#fff; font-size:18px; font-weight:bold; width:28px; height:28px; line-height:28px; text-align:center; border-radius:50%; cursor:pointer; z-index:999; display:none;}
+.close-btn.show {display:block;}
+
+/* COMMENT BUTTON */
+.comment-fab{position:fixed; bottom:14px; left:50%; transform:translateX(-50%); width:52px;height:52px; border-radius:50%; background:#fff; box-shadow:0 6px 18px rgba(0,0,0,.25); display:flex; align-items:center; justify-content:center; font-size:22px; cursor:pointer; z-index:1000; transition:all 0.3s ease;}
+.comment-box{position:fixed; bottom:80px; left:50%; transform:translateX(-50%) translateY(20px); width:92%; max-width:420px; background:#fff; border-radius:16px; padding:16px; box-shadow:0 12px 30px rgba(0,0,0,.3); opacity:0; pointer-events:none; transition:all 0.3s ease;}
+.comment-box.show{opacity:1; pointer-events:auto; transform:translateX(-50%) translateY(0);}
+.comment-header{display:flex; justify-content:space-between; font-weight:700;} 
+.comment-header span{cursor:pointer;}
+.comment-box textarea{width:100%; height:90px; margin-top:10px; border-radius:10px; padding:10px; border:1px solid #ccc; box-sizing:border-box;}
+.comment-box button{width:100%; margin-top:10px; padding:12px; border-radius:10px; background:#000; color:#fff; border:none; font-weight:600;}
+#mediaName, #sendStatus{margin-top:6px; font-size:14px; text-align:center;}
+
+/* FULLSCREEN TEXT */
+/* FULLSCREEN TEXT — АВТОРОЗТЯГ */
+.fullscreen-text {
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.35);
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    padding:20px 0;
+    font-size:16px;
+    line-height:1.7;
+    z-index:10000;
+    opacity:0;
+    pointer-events:none;
+    overflow-y:auto; /* ⬅ СКРОЛ ВЕСЬ ЕКРАН */
+    transition:opacity 0.3s ease;
+}
+
+.fullscreen-text.show {
+    opacity:1;
+    pointer-events:auto;
+}
+
+/* БІЛА РАМКА — БЕЗ ОБМЕЖЕНЬ */
+.fullscreen-text .text-card {
+    background:#fff;
+    border-radius:20px;
+    padding:25px;
+    width:90vw;
+    max-width:800px;
+    box-shadow:0 12px 36px rgba(0,0,0,0.25);
+    height:auto;          /* ⬅ росте вниз */
+    overflow:visible;     /* ⬅ нічого не ріже */
+}
+
+/* КНОПКА ЗАКРИТТЯ */
+.fullscreen-text .close-text {
+    position:sticky;
+    top:0;
+    float:right;
+    cursor:pointer;
+    font-weight:bold;
+    font-size:18px;
+    color:#000;
+    background:#fff;
+    border-radius:50%;
+    width:28px;
+    height:28px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:10001;
+}
+
+/* SUBTEXT BOX для pre з кнопкою копіювати */
+.subtext-box {
+    position: relative;
+    background: #111;
+    color: #f1f1f1;
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 12px;
+    font-family: monospace;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.subtext-box pre { margin: 0; overflow-x: auto; }
+.subtext-box .copy-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: #333;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 8px;
+    cursor: pointer;
+    font-size: 14px;
+}
+.subtext-box .copy-btn:hover { background: #555; }
+</style>
+</head>
+<body>
+
+<div id="preloader">
+    <img src="https://i.imgur.com/4M34hi2.png">
+    <div class="loader"></div>
+</div>
+
+<div class="close-btn" id="closeBtn">←</div>
+
+<div class="page">
+    <div class="button-grid" id="mainGrid">
+        <div class="btn" data-course="python">Курс Python</div>
+        <div class="btn" data-course="cpp">Курс C++</div>
+        <div class="btn" data-course="js">Курс JS</div>
+        <div class="btn" data-course="html">Курс HTML</div>
+        <div class="btn" data-course="csharp">Курс C#</div>
+    </div>
+    <div class="button-grid hide" id="courseGrid"></div>
+</div>
+
+<div class="fullscreen-text" id="fullText">
+    <span class="close-text" id="closeText">✕</span>
+    <div id="textContentFS" class="text-card"></div>
+</div>
+
+<div class="comment-fab" id="openComment">💬</div>
+<div class="comment-box" id="commentBox">
+    <div class="comment-header">Коментар <span id="closeComment">✕</span></div>
+    <textarea id="commentText" placeholder="Напиши повідомлення..."></textarea>
+    <button onclick="mediaInput.click()">Додати медіа</button>
+    <input type="file" id="mediaInput" style="display:none">
+    <div id="mediaName"></div>
+    <button id="sendBtn">Відправити</button>
+    <div id="sendStatus"></div>
+</div>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+const tg = window.Telegram.WebApp;
+tg.expand();
+
+const preloader = document.getElementById('preloader');
+const mainGrid = document.getElementById('mainGrid');
+const courseGrid = document.getElementById('courseGrid');
+const closeBtn = document.getElementById('closeBtn');
+const fullText = document.getElementById('fullText');
+const textContentFS = document.getElementById('textContentFS');
+const closeText = document.getElementById('closeText');
+
+const commentBox = document.getElementById("commentBox");
+const openComment = document.getElementById("openComment");
+const closeComment = document.getElementById("closeComment");
+const commentText = document.getElementById("commentText");
+const mediaInput = document.getElementById("mediaInput");
+const mediaName = document.getElementById("mediaName");
+const sendBtn = document.getElementById("sendBtn");
+const sendStatus = document.getElementById("sendStatus");
+
+const user = tg.initDataUnsafe.user;
+const userId = user ? user.id : "Unknown";
+
+/* Курси */
+const courses = {
+    python: [
+        {
+            title: "Приветствие и объяснение",
+            text: `<p>привет! Этот курс будет посвящен языку программирования по имени Python!</p>
+<h2>Что тебя ждет?</h2>
+<pre>1. изучение всех основ Python
+2. полная программа по нему
+3. ты научишься хоть чему-то</pre>
+<h2>Желаю тебе удачи!</h2>`
+        },
+        {title:"все часто использумые команды import", text:`<p>копируй все что снизу на память</p>
+<div class="subtext-box">
+<pre>import math                 — Математические функции: sqrt, sin, cos, factorial, ceil, floor
+import random               — Случайные числа, shuffle, randint, choice, uniform
+import datetime             — Дата и время, timedelta, now, date, time
+import time                 — Время, sleep, time(), perf_counter()
+import os                   — Работа с ОС: файлы, папки, пути, переменные окружения
+import sys                  — Аргументы командной строки, sys.exit(), sys.path
+import json                 — Чтение/запись JSON, json.load(), json.dump()
+import pickle               — Сериализация Python объектов
+import re                   — Регулярные выражения: search, match, findall, sub
+import csv                  — Работа с CSV файлами: reader, writer, DictReader
+import shutil               — Копирование, перемещение и удаление файлов/папок
+import subprocess           — Выполнение команд в терминале, запуск внешних программ
+import threading            — Потоки, threading.Thread, Lock, Event
+import multiprocessing      — Многопроцессность, Process, Queue, Pool
+import logging              — Логирование, уровни: DEBUG, INFO, WARNING, ERROR
+import functools            — Высшие функции: wraps, reduce, partial
+import itertools            — Комбинаторика: permutations, combinations, product
+import collections          — Специализированные структуры данных: Counter, deque, namedtuple
+import heapq                — Куча, приоритетная очередь: heappush, heappop
+import socket               — Сетевое программирование, TCP/UDP соединения
+import sqlite3              — Работа с SQLite базами: connect, cursor, execute
+import pathlib              — Работа с путями: Path, exists(), is_file(), is_dir()
+import urllib.request       — Загрузка данных из интернета: urlopen, Request
+import requests             — HTTP-запросы (требует pip install requests)
+import webbrowser           — Открытие браузера: webbrowser.open()
+import zipfile              — Работа с архивами .zip: ZipFile, extractall
+import tarfile              — Работа с архивами .tar: TarFile, extractall
+import configparser         — Чтение/запись конфигурационных файлов .ini
+import socketserver         — Серверные сокеты
+import queue                — Очереди: FIFO, LIFO, PriorityQueue
+import math, cmath          — Математика: комплексные числа, sin, cos, exp
+import decimal              — Работа с числами с фиксированной точностью
+import fractions            — Дроби: Fraction
+import bisect               — Двоичный поиск и вставка в отсортированный список
+import base64               — Кодирование/декодирование Base64
+import hashlib              — Хеширование: md5, sha1, sha256
+import hmac                 — Криптографические подписи
+import getpass              — Безопасный ввод пароля
+import argparse             — Аргументы командной строки
+import enum                 — Перечисления: Enum
+import typing               — Аннотации типов: List, Dict, Tuple, Optional</pre>
+<button class="copy-btn">📋</button>
+</div>`},
+        {title:"Цикли", text:`<p>Цикли <b>for</b> та <b>while</b> допомагають повторювати код.</p>`},
+        {title:"Функції", text:`<p>Функції дозволяють структурувати код.</p>`},
+        {title:"Списки", text:`<p>Списки - це змінні колекції даних.</p>`}
+    ]
+};
+
+/* Прелоадер */
+setTimeout(()=>{
+    preloader.classList.add('hide');
+    mainGrid.querySelectorAll('.btn').forEach((b,i)=>setTimeout(()=>b.classList.add('show'), i*80));
+},2000);
+
+/* Головні кнопки */
+mainGrid.querySelectorAll('.btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+        mainGrid.classList.add('hide');
+        showSubCourses(btn.dataset.course);
+    });
+});
+
+/* Показ підкурсів */
+function showSubCourses(course){
+    courseGrid.innerHTML="";
+    courseGrid.classList.remove('hide');
+    if(courses[course]){
+        courses[course].forEach(sub=>{
+            const b = document.createElement('div');
+            b.className = 'btn';
+            b.textContent = sub.title;
+            b.addEventListener('click', ()=> showFullText(sub.text));
+            courseGrid.appendChild(b);
+        });
+    }
+    closeBtn.classList.add('show');
+}
+
+/* Назад */
+closeBtn.addEventListener('click', ()=>{
+    courseGrid.innerHTML = "";
+    courseGrid.classList.add('hide');
+    mainGrid.classList.remove('hide');
+    mainGrid.querySelectorAll('.btn').forEach((b,i)=>setTimeout(()=>b.classList.add('show'), i*80));
+    closeBtn.classList.remove('show');
+});
+
+/* Fullscreen текст: тільки pre всередині subtext-box */
+function showFullText(htmlContent){
+    textContentFS.innerHTML = "";
+    const tempDiv = document.createElement("div");
+    tempDiv.innerHTML = htmlContent;
+
+    // Знаходимо лише div.subtext-box
+    const boxes = tempDiv.querySelectorAll("div.subtext-box");
+    boxes.forEach(box=>{
+        const pre = box.querySelector("pre");
+        if(!pre) return;
+
+        const btn = document.createElement("button");
+        btn.className = "copy-btn";
+        btn.textContent = "📋";
+        btn.onclick = ()=>{
+            navigator.clipboard.writeText(pre.textContent).then(()=>{
+                btn.textContent = "✔";
+                setTimeout(()=> btn.textContent="📋",1000);
+            });
+        }
+        box.appendChild(btn);
+    });
+
+    textContentFS.appendChild(tempDiv);
+    fullText.classList.add('show');
+}
+
+/* Закрити fullscreen текст */
+closeText.addEventListener('click', ()=>fullText.classList.remove('show'));
+
+/* Comment box */
+openComment.onclick = ()=> commentBox.classList.add("show");
+closeComment.onclick = ()=> commentBox.classList.remove("show");
+mediaInput.onchange = ()=> mediaName.textContent = mediaInput.files[0]? "📎 "+mediaInput.files[0].name:"";
+
+/* Відправка коментаря в Telegram */
+sendBtn.onclick = async ()=>{
+    const text = commentText.value.trim();
+    if(!text && !mediaInput.files[0]){
+        sendStatus.textContent = "✖ Введи текст або вибери медіа";
+        return;
+    }
+    sendStatus.textContent = "⌛ Відправка...";
+
+    const token = "YOUR_BOT_TOKEN";
+    const chat_id = "YOUR_CHAT_ID";
+
+    try{
+        if(mediaInput.files[0]){
+            const file = mediaInput.files[0];
+            const formData = new FormData();
+            formData.append("chat_id", chat_id);
+            formData.append("photo", file);
+            formData.append("caption", `UserID: ${userId}\n${text}`);
+
+            await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: "POST", body: formData });
+        } else {
+            await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+                method:"POST",
+                headers: {"Content-Type":"application/json"},
+                body: JSON.stringify({chat_id: chat_id, text: `UserID: ${userId}\n${text}`})
+            });
+        }
+
+        sendStatus.textContent = "✔ Відправлено";
+    } catch(err){
+        console.error(err);
+        sendStatus.textContent = "✖ Помилка відправки";
+    }
+
+    commentText.value = "";
+    mediaInput.value = "";
+    mediaName.textContent = "";
+};
+</script>
+</body>
+</html>
